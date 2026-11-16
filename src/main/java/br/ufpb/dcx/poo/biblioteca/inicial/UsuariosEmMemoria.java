@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.time.LocalDate;
 
 import br.ufpb.dcx.poo.biblioteca.contrato.UsuarioService;
 import br.ufpb.dcx.poo.biblioteca.contrato.UsuarioView;
@@ -33,6 +34,24 @@ public class UsuariosEmMemoria implements UsuarioService {
         Usuario usuario = new Usuario(matricula, nome);
         usuarios.put(matricula, usuario);
     }
+
+    public void cadastrarUsuarioComNascimento(
+            String matricula, String nome, LocalDate dataNascimento)
+            throws RecursoDuplicadoException {
+
+        exigirTextoPreenchido(matricula, "matrícula");
+        exigirTextoPreenchido(nome, "nome");
+
+        if (usuarios.containsKey(matricula)) {
+            throw new RecursoDuplicadoException(
+                    "Já existe usuário com a matrícula " + matricula);
+        }
+
+        Usuario usuario = new Usuario(matricula, nome, dataNascimento);
+        usuarios.put(matricula, usuario);
+    }
+
+
 
     @Override
     public UsuarioView buscarUsuario(String matricula) throws RecursoNaoEncontradoException {
@@ -74,12 +93,41 @@ public class UsuariosEmMemoria implements UsuarioService {
     @Override
     public void desativarUsuario(String matricula)
             throws RecursoNaoEncontradoException, OperacaoNaoPermitidaException {
-        throw new UnsupportedOperationException("Entrega 2: implementar desativarUsuario");
+        // Procura o usuário pela matrícula.
+        Usuario usuario = usuarios.get(matricula);
+
+        // Verifica se o usuário existe.
+        if (usuario == null) {
+            throw new RecursoNaoEncontradoException(
+                    "Usuário não encontrado: " + matricula
+            );
+        }
+
+        // Verifica se o usuário possui empréstimos ativos.
+        if (usuario.getEmprestimosAtivos() > 0) {
+            throw new OperacaoNaoPermitidaException(
+                    "Não é possível desativar usuário com empréstimos ativos."
+            );
+        }
+
+        // Desativa o usuário.
+        usuario.setAtivo(false);
     }
 
     @Override
     public void reativarUsuario(String matricula) throws RecursoNaoEncontradoException {
-        throw new UnsupportedOperationException("Entrega 2: implementar reativarUsuario");
+        // Procura o usuário pela matrícula.
+        Usuario usuario = usuarios.get(matricula);
+
+        // Verifica se o usuário existe.
+        if (usuario == null) {
+            throw new RecursoNaoEncontradoException(
+                    "Usuário não encontrado: " + matricula
+            );
+        }
+
+        // Reativa o usuário.
+        usuario.setAtivo(true);
     }
 
     private void exigirTextoPreenchido(String valor, String campo) {
@@ -89,5 +137,14 @@ public class UsuariosEmMemoria implements UsuarioService {
                     "O campo " + campo + " é obrigatório."
             );
         }
+    }
+
+    List<Usuario> todosUsuarios() {
+        return new ArrayList<>(usuarios.values());
+    }
+
+    void substituirEstado(Map<String, Usuario> novosUsuarios) {
+        this.usuarios.clear();
+        this.usuarios.putAll(novosUsuarios);
     }
 }
