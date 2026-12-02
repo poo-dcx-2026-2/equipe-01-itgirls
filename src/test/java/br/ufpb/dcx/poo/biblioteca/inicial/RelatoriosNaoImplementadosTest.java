@@ -7,8 +7,10 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.DadosInvalidosException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
 
 import br.ufpb.dcx.poo.biblioteca.contrato.ItemView;
 import br.ufpb.dcx.poo.biblioteca.contrato.UsuarioView;
@@ -105,16 +107,10 @@ class RelatoriosNaoImplementadosTest {
     }
 
     @Test
-    void itensMaisEmprestadosRetornaListaVaziaQuandoNForInvalido() {
-
-        assertEquals(
-                List.of(),
-                biblioteca.relatorios().itensMaisEmprestados(0)
-        );
-
-        assertEquals(
-                List.of(),
-                biblioteca.relatorios().itensMaisEmprestados(-1)
+    void itensMaisEmprestadosLancaExcecaoQuandoNForInvalido() {
+        assertThrows(
+                DadosInvalidosException.class,
+                () -> biblioteca.relatorios().itensMaisEmprestados(0)
         );
     }
 
@@ -146,7 +142,7 @@ class RelatoriosNaoImplementadosTest {
     void usuariosComAtrasoRejeitaDataNula() {
 
         assertThrows(
-                IllegalArgumentException.class,
+                DadosInvalidosException.class,
                 () -> biblioteca.relatorios().usuariosComAtraso(null)
         );
     }

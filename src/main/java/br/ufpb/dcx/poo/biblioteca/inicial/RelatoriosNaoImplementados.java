@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -13,6 +14,7 @@ import br.ufpb.dcx.poo.biblioteca.contrato.ItemView;
 import br.ufpb.dcx.poo.biblioteca.contrato.RelatorioService;
 import br.ufpb.dcx.poo.biblioteca.contrato.StatusExemplar;
 import br.ufpb.dcx.poo.biblioteca.contrato.UsuarioView;
+import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.DadosInvalidosException;
 import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.PersistenciaException;
 
 public class RelatoriosNaoImplementados implements RelatorioService {
@@ -35,7 +37,9 @@ public class RelatoriosNaoImplementados implements RelatorioService {
     public List<ItemView> itensMaisEmprestados(int n) {
 
         if (n <= 0) {
-            return List.of();
+            throw new DadosInvalidosException(
+                    "O valor de n deve ser maior que zero."
+            );
         }
 
         Map<String, Long> contagem = emprestimos.todosEmprestimos()
@@ -50,7 +54,9 @@ public class RelatoriosNaoImplementados implements RelatorioService {
                 .filter(item -> contagem.getOrDefault(item.getCodigo(), 0L) > 0)
                 .sorted(
                         Comparator.comparingLong(
-                                        (Item item) -> contagem.getOrDefault(item.getCodigo(), 0L)
+                                        (Item item) -> contagem.getOrDefault(
+                                                item.getCodigo(), 0L
+                                        )
                                 )
                                 .reversed()
                                 .thenComparing(
@@ -86,7 +92,7 @@ public class RelatoriosNaoImplementados implements RelatorioService {
                 .collect(Collectors.groupingBy(
                         emprestimo -> categoriasPorCodigo.get(
                                 emprestimo.getExemplar().getCodigoDoItem()
-                        ),
+                        ).toLowerCase(Locale.ROOT),
                         Collectors.counting()
                 ));
     }
@@ -95,7 +101,9 @@ public class RelatoriosNaoImplementados implements RelatorioService {
     public List<UsuarioView> usuariosComAtraso(LocalDate data) {
 
         if (data == null) {
-            throw new IllegalArgumentException("A data nao pode ser nula.");
+            throw new DadosInvalidosException(
+                    "A data nao pode ser nula."
+            );
         }
 
         Set<String> matriculasComAtraso = emprestimos.todosEmprestimos()
@@ -106,11 +114,10 @@ public class RelatoriosNaoImplementados implements RelatorioService {
 
         return usuarios.todosUsuarios()
                 .stream()
-                .filter(usuario -> matriculasComAtraso.contains(usuario.getMatricula()))
-                .sorted(Comparator.comparing(
-                        Usuario::getNome,
-                        String.CASE_INSENSITIVE_ORDER
+                .filter(usuario -> matriculasComAtraso.contains(
+                        usuario.getMatricula()
                 ))
+                .sorted(Comparator.comparing(Usuario::getMatricula))
                 .map(usuario -> new UsuarioView(
                         usuario.getMatricula(),
                         usuario.getNome(),
@@ -126,6 +133,9 @@ public class RelatoriosNaoImplementados implements RelatorioService {
         List<Exemplar> exemplares = acervo.exemplares();
 
         long total = exemplares.stream()
+                .filter(exemplar ->
+                        exemplar.getStatus() != StatusExemplar.INDISPONIVEL
+                )
                 .count();
 
         if (total == 0) {
@@ -135,7 +145,6 @@ public class RelatoriosNaoImplementados implements RelatorioService {
         long ocupados = exemplares.stream()
                 .filter(exemplar ->
                         exemplar.getStatus() == StatusExemplar.EMPRESTADO
-                                || exemplar.getStatus() == StatusExemplar.RESERVADO
                 )
                 .count();
 
@@ -145,6 +154,7 @@ public class RelatoriosNaoImplementados implements RelatorioService {
     @Override
     public int importarItensEmLote(Path arquivo) throws PersistenciaException {
         throw new UnsupportedOperationException(
-                "Entrega 3: importarItensEmLote nao faz parte da implementacao obrigatoria");
+                "Entrega 3: importarItensEmLote nao faz parte da implementacao obrigatoria"
+        );
     }
 }
