@@ -23,8 +23,8 @@ public class BibliotecaInicial implements Biblioteca {
     private final UsuariosEmMemoria usuarios = new UsuariosEmMemoria();
     private final AcervoEmMemoria acervo = new AcervoEmMemoria();
     private final EmprestimosEmMemoria emprestimos = new EmprestimosEmMemoria(acervo, usuarios);
-    private final RelatoriosNaoImplementados relatorios =
-            new RelatoriosNaoImplementados(acervo, emprestimos, usuarios);
+    private final RelatoriosImplementados relatorios =
+            new RelatoriosImplementados(acervo, emprestimos, usuarios);
 
     @Override
     public AcervoService acervo() { return acervo; }

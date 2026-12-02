@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import br.ufpb.dcx.poo.biblioteca.contrato.ItemView;
 import br.ufpb.dcx.poo.biblioteca.contrato.UsuarioView;
 
-class RelatoriosNaoImplementadosTest {
+class RelatoriosImplementadosTest {
 
     private BibliotecaInicial biblioteca;
 

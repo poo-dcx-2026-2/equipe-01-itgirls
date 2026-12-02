@@ -1,10 +1,10 @@
-
 package br.ufpb.dcx.poo.biblioteca.inicial;
 
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -13,15 +13,16 @@ import br.ufpb.dcx.poo.biblioteca.contrato.ItemView;
 import br.ufpb.dcx.poo.biblioteca.contrato.RelatorioService;
 import br.ufpb.dcx.poo.biblioteca.contrato.StatusExemplar;
 import br.ufpb.dcx.poo.biblioteca.contrato.UsuarioView;
+import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.DadosInvalidosException;
 import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.PersistenciaException;
 
-public class RelatoriosNaoImplementados implements RelatorioService {
+public class RelatoriosImplementados implements RelatorioService {
 
     private final AcervoEmMemoria acervo;
     private final EmprestimosEmMemoria emprestimos;
     private final UsuariosEmMemoria usuarios;
 
-    public RelatoriosNaoImplementados(
+    public RelatoriosImplementados(
             AcervoEmMemoria acervo,
             EmprestimosEmMemoria emprestimos,
             UsuariosEmMemoria usuarios) {
@@ -33,9 +34,8 @@ public class RelatoriosNaoImplementados implements RelatorioService {
 
     @Override
     public List<ItemView> itensMaisEmprestados(int n) {
-
         if (n <= 0) {
-            return List.of();
+            throw new DadosInvalidosException("O limite n deve ser maior que zero.");
         }
 
         Map<String, Long> contagem = emprestimos.todosEmprestimos()
@@ -73,12 +73,11 @@ public class RelatoriosNaoImplementados implements RelatorioService {
 
     @Override
     public Map<String, Long> emprestimosPorCategoria() {
-
         Map<String, String> categoriasPorCodigo = acervo.itens()
                 .stream()
                 .collect(Collectors.toMap(
                         Item::getCodigo,
-                        Item::getCategoria
+                        item -> item.getCategoria().toLowerCase(Locale.ROOT)
                 ));
 
         return emprestimos.todosEmprestimos()
@@ -93,9 +92,8 @@ public class RelatoriosNaoImplementados implements RelatorioService {
 
     @Override
     public List<UsuarioView> usuariosComAtraso(LocalDate data) {
-
         if (data == null) {
-            throw new IllegalArgumentException("A data nao pode ser nula.");
+            throw new DadosInvalidosException("A data nao pode ser nula.");
         }
 
         Set<String> matriculasComAtraso = emprestimos.todosEmprestimos()
@@ -107,10 +105,7 @@ public class RelatoriosNaoImplementados implements RelatorioService {
         return usuarios.todosUsuarios()
                 .stream()
                 .filter(usuario -> matriculasComAtraso.contains(usuario.getMatricula()))
-                .sorted(Comparator.comparing(
-                        Usuario::getNome,
-                        String.CASE_INSENSITIVE_ORDER
-                ))
+                .sorted(Comparator.comparing(Usuario::getMatricula))
                 .map(usuario -> new UsuarioView(
                         usuario.getMatricula(),
                         usuario.getNome(),
@@ -122,24 +117,20 @@ public class RelatoriosNaoImplementados implements RelatorioService {
 
     @Override
     public double taxaDeOcupacaoDoAcervo() {
+        List<Exemplar> emCirculacao = acervo.exemplares()
+                .stream()
+                .filter(exemplar -> exemplar.getStatus() != StatusExemplar.INDISPONIVEL)
+                .toList();
 
-        List<Exemplar> exemplares = acervo.exemplares();
-
-        long total = exemplares.stream()
-                .count();
-
-        if (total == 0) {
+        if (emCirculacao.isEmpty()) {
             return 0.0;
         }
 
-        long ocupados = exemplares.stream()
-                .filter(exemplar ->
-                        exemplar.getStatus() == StatusExemplar.EMPRESTADO
-                                || exemplar.getStatus() == StatusExemplar.RESERVADO
-                )
+        long emprestados = emCirculacao.stream()
+                .filter(exemplar -> exemplar.getStatus() == StatusExemplar.EMPRESTADO)
                 .count();
 
-        return (double) ocupados / total;
+        return (double) emprestados / emCirculacao.size();
     }
 
     @Override
