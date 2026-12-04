@@ -1,12 +1,22 @@
 @startuml
 
+left to right direction
+
 skinparam classAttributeIconSize 0
 skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam defaultFontSize 12
+skinparam shadowing false
+
 hide empty members
 
 ' =========================
 ' INTERFACES DO CONTRATO
 ' =========================
+
+package "CONTRATOS" {
 
 interface AcervoService {
     +cadastrarItem(codigo: String, titulo: String, autoria: String, categoria: String, ano: int): void
@@ -56,9 +66,95 @@ interface Biblioteca {
     +carregar(): void
 }
 
+enum StatusExemplar {
+    DISPONIVEL
+    EMPRESTADO
+    RESERVADO
+    INDISPONIVEL
+}
+
+' =========================
+' OBJETOS DE VISUALIZAÇÃO
+' =========================
+
+class ItemView {
+    -codigo: String
+    -titulo: String
+    -autoria: String
+    -categoria: String
+    -ano: int
+    -totalDeExemplares: int
+    -exemplaresDisponiveis: int
+
+    +codigo(): String
+    +titulo(): String
+    +autoria(): String
+    +categoria(): String
+    +ano(): int
+    +totalDeExemplares(): int
+    +exemplaresDisponiveis(): int
+}
+
+class ExemplarView {
+    -tombo: String
+    -codigoDoItem: String
+    -status: StatusExemplar
+
+    +tombo(): String
+    +codigoDoItem(): String
+    +status(): StatusExemplar
+}
+
+class UsuarioView {
+    -matricula: String
+    -nome: String
+    -ativo: boolean
+    -emprestimosAtivos: int
+
+    +matricula(): String
+    +nome(): String
+    +ativo(): boolean
+    +emprestimosAtivos(): int
+}
+
+class EmprestimoView {
+    -id: String
+    -tombo: String
+    -matricula: String
+    -dataDoEmprestimo: LocalDate
+    -dataPrevistaDeDevolucao: LocalDate
+    -dataDaDevolucao: LocalDate
+    -status: StatusEmprestimo
+
+    +id(): String
+    +tombo(): String
+    +matricula(): String
+    +dataDoEmprestimo(): LocalDate
+    +dataPrevistaDeDevolucao(): LocalDate
+    +dataDaDevolucao(): LocalDate
+    +status(): StatusEmprestimo
+}
+
+class ReservaView {
+    -id: String
+    -codigoDoItem: String
+    -matricula: String
+    -dataDaReserva: LocalDate
+    -posicaoNaFila: int
+
+    +id(): String
+    +codigoDoItem(): String
+    +matricula(): String
+    +dataDaReserva(): LocalDate
+    +posicaoNaFila(): int
+}
+}
+
 ' =========================
 ' IMPLEMENTACOES DOS SERVICOS
 ' =========================
+
+package "SERVIÇOS EM MEMÓRIA" {
 
 class AcervoEmMemoria {
     -itens: Map<String, Item>
@@ -75,6 +171,7 @@ class AcervoEmMemoria {
     ~buscarExemplarPorTombo(tombo: String): Exemplar
     ~itens(): List<Item>
     ~exemplares(): List<Exemplar>
+    ~substituirEstado(itens: Map<String, Item>, tombosGlobais: Map<String, Exemplar>): void
 }
 
 class UsuariosEmMemoria {
@@ -87,6 +184,7 @@ class UsuariosEmMemoria {
     +reativarUsuario(matricula: String): void
     ~buscarUsuarioPorMatricula(matricula: String): Usuario
     ~todosUsuarios(): List<Usuario>
+    ~substituirEstado(usuarios: Map<String, Usuario>): void
 }
 
 class EmprestimosEmMemoria {
@@ -105,19 +203,28 @@ class EmprestimosEmMemoria {
     +cancelarReserva(idDaReserva: String): void
     ~todosEmprestimos(): List<Emprestimo>
     ~todasReservas(): List<Reserva>
+    ~substituirEstado(emprestimos: List<Emprestimo>, filasPorItem: Map<String, FilaDeReservas>, proximoId: int): void
 }
 
 class RelatoriosNaoImplementados {
+    -acervo: AcervoEmMemoria
+    -emprestimos: EmprestimosEmMemoria
+    -usuarios: UsuariosEmMemoria
+
+    +RelatoriosNaoImplementados(acervo: AcervoEmMemoria, emprestimos: EmprestimosEmMemoria, usuarios: UsuariosEmMemoria)
     +itensMaisEmprestados(n: int): List<ItemView>
     +emprestimosPorCategoria(): Map<String, Long>
     +usuariosComAtraso(data: LocalDate): List<UsuarioView>
     +taxaDeOcupacaoDoAcervo(): double
     +importarItensEmLote(arquivo: Path): int
 }
+}
 
 ' =========================
 ' FACADE
 ' =========================
+
+package "FACADE" {
 
 class BibliotecaInicial {
     -usuarios: UsuariosEmMemoria
@@ -132,10 +239,33 @@ class BibliotecaInicial {
     +carregar(): void
     -extrairNumeroId(id: String): int
 }
+}
+
+' =========================
+' RELAÇÕES ENTRE AS CLASSES
+' =========================
+
+' DEPENDÊNCIAS DA PERSISTÊNCIA
+
+BibliotecaInicial ..> DiretorioDeDados
+
+BibliotecaInicial ..> ArquivoDeItens
+BibliotecaInicial ..> ArquivoDeExemplares
+BibliotecaInicial ..> ArquivoDeUsuarios
+BibliotecaInicial ..> ArquivoDeEmprestimos
+BibliotecaInicial ..> ArquivoDeReservas
+
+BibliotecaInicial ..> LinhaDeItem
+BibliotecaInicial ..> LinhaDeExemplar
+BibliotecaInicial ..> LinhaDeUsuario
+BibliotecaInicial ..> LinhaDeEmprestimo
+BibliotecaInicial ..> LinhaDeReserva
 
 ' =========================
 ' CLASSES DO DOMINIO
 ' =========================
+
+package "DOMÍNIO" {
 
 class Item {
     -codigo: String
@@ -235,10 +365,13 @@ class FilaDeReservas {
     +buscarReservaDoUsuarioComExemplar(matricula: String, exemplar: Exemplar): Reserva
     +getReservas(): List<Reserva>
 }
+}
 
 ' =========================
 ' EXTENSAO AUTORAL
 ' =========================
+
+package "EXTENSÃO AUTORAL" {
 
 class EmprestimoPorIdadeService {
     -acervo: AcervoEmMemoria
@@ -261,11 +394,145 @@ enum ClassificacaoEtaria {
     +getIdadeMinima(): int
 }
 
-enum StatusExemplar {
-    DISPONIVEL
-    EMPRESTADO
-    RESERVADO
-    INDISPONIVEL
+}
+
+' =========================
+' CLASSES DE PERSISTÊNCIA
+' =========================
+
+package "PERSISTÊNCIA" {
+
+class ArquivoDeItens {
+    -SEPARADOR: String {static}
+    -arquivo: Path
+
+    +ArquivoDeItens(diretorio: Path)
+    +gravar(itens: List<LinhaDeItem>): void
+    +ler(): List<LinhaDeItem>
+    -interpretar(linha: String, numero: int): LinhaDeItem
+    -falha(mensagem: String, causa: Exception): PersistenciaException {static}
+}
+
+class ArquivoDeExemplares {
+    -SEPARADOR: String {static}
+    -arquivo: Path
+
+    +ArquivoDeExemplares(diretorio: Path)
+    +gravar(exemplares: List<LinhaDeExemplar>): void
+    +ler(): List<LinhaDeExemplar>
+    -interpretar(linha: String, numero: int): LinhaDeExemplar
+    -falha(mensagem: String, causa: Exception): PersistenciaException {static}
+}
+
+class ArquivoDeUsuarios {
+    -SEPARADOR: String {static}
+    -arquivo: Path
+
+    +ArquivoDeUsuarios(diretorio: Path)
+    +gravar(usuarios: List<LinhaDeUsuario>): void
+    +ler(): List<LinhaDeUsuario>
+    -interpretar(linha: String, numero: int): LinhaDeUsuario
+    -falha(mensagem: String, causa: Exception): PersistenciaException {static}
+}
+
+class ArquivoDeEmprestimos {
+    -SEPARADOR: String {static}
+    -arquivo: Path
+
+    +ArquivoDeEmprestimos(diretorio: Path)
+    +gravar(emprestimos: List<LinhaDeEmprestimo>): void
+    +ler(): List<LinhaDeEmprestimo>
+    -interpretar(linha: String, numero: int): LinhaDeEmprestimo
+    -falha(mensagem: String, causa: Exception): PersistenciaException {static}
+}
+
+class ArquivoDeReservas {
+    -SEPARADOR: String {static}
+    -arquivo: Path
+
+    +ArquivoDeReservas(diretorio: Path)
+    +gravar(reservas: List<LinhaDeReserva>): void
+    +ler(): List<LinhaDeReserva>
+    -interpretar(linha: String, numero: int): LinhaDeReserva
+    -falha(mensagem: String, causa: Exception): PersistenciaException {static}
+}
+
+' =========================
+' DIRETÓRIO DE DADOS
+' =========================
+
+class DiretorioDeDados {
+    -DiretorioDeDados()
+    +atual(): Path {static}
+}
+
+' =========================
+' CLASSES LINHADE...
+' =========================
+
+class LinhaDeItem {
+    -codigo: String
+    -titulo: String
+    -autoria: String
+    -categoria: String
+    -ano: int
+
+    +codigo(): String
+    +titulo(): String
+    +autoria(): String
+    +categoria(): String
+    +ano(): int
+}
+
+class LinhaDeExemplar {
+    -tombo: String
+    -codigoItem: String
+    -status: String
+
+    +tombo(): String
+    +codigoItem(): String
+    +status(): String
+}
+
+class LinhaDeUsuario {
+    -matricula: String
+    -nome: String
+    -ativo: boolean
+
+    +matricula(): String
+    +nome(): String
+    +ativo(): boolean
+}
+
+class LinhaDeEmprestimo {
+    -id: String
+    -tombo: String
+    -matricula: String
+    -dataEmprestimo: String
+    -dataPrevista: String
+    -dataDevolucao: String
+
+    +id(): String
+    +tombo(): String
+    +matricula(): String
+    +dataEmprestimo(): String
+    +dataPrevista(): String
+    +dataDevolucao(): String
+}
+
+class LinhaDeReserva {
+    -id: String
+    -codigoItem: String
+    -matricula: String
+    -dataReserva: String
+    -tomboSeparado: String
+
+    +id(): String
+    +codigoItem(): String
+    +matricula(): String
+    +dataReserva(): String
+    +tomboSeparado(): String
+}
 }
 
 ' =========================
@@ -289,6 +556,10 @@ BibliotecaInicial "1" *-- "1" RelatoriosNaoImplementados : possui
 
 EmprestimosEmMemoria --> AcervoEmMemoria : consulta
 EmprestimosEmMemoria --> UsuariosEmMemoria : consulta
+
+RelatoriosNaoImplementados --> AcervoEmMemoria : consulta
+RelatoriosNaoImplementados --> EmprestimosEmMemoria : consulta
+RelatoriosNaoImplementados --> UsuariosEmMemoria : consulta
 
 ' =========================
 ' ACERVO E EXEMPLARES
@@ -326,5 +597,15 @@ Reserva "0..1" --> "0..1" Exemplar : exemplar separado
 EmprestimoPorIdadeService --> AcervoEmMemoria : consulta
 EmprestimoPorIdadeService --> UsuariosEmMemoria : consulta
 EmprestimoPorIdadeService --> EmprestimoService : delega
+
+' =========================
+' RELAÇÕES DA PERSISTÊNCIA
+' =========================
+
+ArquivoDeItens ..> LinhaDeItem
+ArquivoDeExemplares ..> LinhaDeExemplar
+ArquivoDeUsuarios ..> LinhaDeUsuario
+ArquivoDeEmprestimos ..> LinhaDeEmprestimo
+ArquivoDeReservas ..> LinhaDeReserva
 
 @enduml
