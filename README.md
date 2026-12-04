@@ -30,30 +30,50 @@ equipe-01-itgirls/
 │   │           ├── Fabrica.java
 │   │           │
 │   │           ├── contrato/
-│   │           │   └── Interfaces, exceções e Views
+│   │           │   ├── Interfaces, Views e enumerações
+│   │           │   └── excecoes/
+│   │           │       └── Exceções do sistema
 │   │           │
-│   │           └── inicial/
-│   │               ├── AcervoEmMemoria.java
-│   │               ├── Item.java
-│   │               ├── Exemplar.java
-│   │               ├── Usuario.java
-│   │               ├── UsuariosEmMemoria.java
-│   │               ├── EmprestimosEmMemoria.java
-│   │               ├── ClassificacaoEtaria.java
-│   │               └── EmprestimoPorIdadeService.java
+│   │           ├── inicial/
+│   │           │   ├── AcervoEmMemoria.java
+│   │           │   ├── BibliotecaInicial.java
+│   │           │   ├── ClassificacaoEtaria.java
+│   │           │   ├── Emprestimo.java
+│   │           │   ├── EmprestimoPorIdadeService.java
+│   │           │   ├── EmprestimosEmMemoria.java
+│   │           │   ├── EmprestimosNaoImplementados.java
+│   │           │   ├── Exemplar.java
+│   │           │   ├── FilaDeReservas.java
+│   │           │   ├── Item.java
+│   │           │   ├── RelatoriosNaoImplementados.java
+│   │           │   ├── Reserva.java
+│   │           │   ├── Usuario.java
+│   │           │   └── UsuariosEmMemoria.java
+│   │           │
+│   │           └── persistencia/
+│   │               ├── ArquivoDeEmprestimos.java
+│   │               ├── ArquivoDeExemplares.java
+│   │               ├── ArquivoDeItens.java
+│   │               ├── ArquivoDeReservas.java
+│   │               ├── ArquivoDeUsuarios.java
+│   │               ├── DiretorioDeDados.java
+│   │               └── Classes auxiliares de leitura e escrita
 │   │
 │   └── test/
 │       └── java/
 │           └── br/ufpb/dcx/poo/biblioteca/
 │               ├── AcervoTest.java
 │               ├── ArquivoDeItensTest.java
+│               ├── BuscarPorCodigoTest.java
 │               ├── EmprestimosEmMemoriaTest.java
 │               ├── FabricaTest.java
 │               ├── NovosTestesAcervoTest.java
 │               ├── UsuarioTest.java
+│               ├── RelatoriosTest.java
 │               │
 │               └── inicial/
-│                   └── EmprestimoPorIdadeServiceTest.java
+│                   ├── EmprestimoPorIdadeServiceTest.java
+│                   └── RelatoriosNaoImplementadosTest.java
 │
 └── pom.xml
 ```
@@ -75,7 +95,7 @@ mvn test
 ```
 
 
-Status da Suite: Todos os testes legados da Entrega 1 foram reabilitados (remocao do @Disabled) e estao passando 100% junto com as novas suites de testes automatizados.
+**Status da Suíte:** Todos os 87 testes automatizados foram executados com sucesso, sem falhas, erros ou testes ignorados. A suíte contempla os testes legados da Entrega 1 e os testes desenvolvidos nas entregas seguintes.
 
 ### Pela IDE (IntelliJ IDEA)
 1. Abra o projeto no IntelliJ IDEA.
@@ -151,6 +171,60 @@ Foram implementados testes automatizados com JUnit 5 para verificar duas situaç
 
 - Bloqueio do empréstimo quando o usuário possui idade inferior à idade mínima exigida.
 - Permissão do empréstimo quando o usuário possui idade igual ou superior à idade mínima exigida.
+
+Os testes foram executados com sucesso.
+
+## Relatórios Implementados — Entrega 3
+
+Foram implementados quatro relatórios para permitir a consulta e análise das informações do acervo e dos empréstimos.
+
+### 1. Itens mais emprestados
+
+Método: `itensMaisEmprestados(int n)`
+
+Retorna os itens que possuem a maior quantidade de empréstimos, em ordem decrescente. Em caso de empate, os títulos são organizados em ordem alfabética, desconsiderando diferenças entre letras maiúsculas e minúsculas.
+
+O parâmetro `n` determina a quantidade máxima de itens retornados. Valores menores ou iguais a zero são rejeitados.
+
+### 2. Empréstimos por categoria
+
+Método: `emprestimosPorCategoria()`
+
+Agrupa os empréstimos de acordo com a categoria dos itens, contabilizando a quantidade de empréstimos em cada categoria.
+
+A comparação das categorias desconsidera diferenças entre letras maiúsculas e minúsculas, evitando que categorias escritas de formas diferentes sejam contabilizadas separadamente.
+
+### 3. Usuários com empréstimos atrasados
+
+Método: `usuariosComAtraso(LocalDate data)`
+
+Retorna os usuários que possuem pelo menos um empréstimo em atraso na data informada.
+
+Cada usuário aparece apenas uma vez no resultado, mesmo que possua mais de um empréstimo atrasado. A listagem é organizada pela matrícula do usuário.
+
+A data de consulta não pode ser nula.
+
+### 4. Taxa de ocupação do acervo
+
+Método: `taxaDeOcupacaoDoAcervo()`
+
+Calcula a proporção de exemplares emprestados em relação ao total de exemplares considerados disponíveis para circulação.
+
+Exemplares com status `INDISPONIVEL` não participam do cálculo.
+
+O resultado é retornado como um valor decimal entre 0 e 1. Quando não existem exemplares considerados no cálculo, o método retorna `0.0`.
+
+### Testes dos relatórios
+
+Foram desenvolvidos testes automatizados com JUnit 5 para verificar os resultados dos relatórios, incluindo:
+
+- Agrupamento de categorias iguais e separação de categorias diferentes.
+- Ordenação dos itens por quantidade de empréstimos e desempate alfabético.
+- Limitação da quantidade de itens retornados.
+- Rejeição de parâmetros inválidos.
+- Identificação de usuários com empréstimos atrasados.
+- Ordenação dos usuários por matrícula e ausência de duplicidades.
+- Cálculo da taxa de ocupação, incluindo exemplares indisponíveis e acervo vazio.
 
 Os testes foram executados com sucesso.
 
