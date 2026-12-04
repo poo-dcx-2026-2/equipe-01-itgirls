@@ -111,13 +111,11 @@ public class AcervoEmMemoria implements AcervoService {
     }
 
     @Override
-    public List<ItemView> buscarPorCategoria(String categoria) {
+    public List<ItemView> buscarPorCategoria(String categoria) throws DadosInvalidosException {
+
+        exigirTextoPreenchido(categoria, "categoria");
 
         List<ItemView> resultado = new ArrayList<>();
-
-        if (categoria == null || categoria.isBlank()) {
-            return resultado;
-        }
 
         for (Item item : itens.values()) {
 

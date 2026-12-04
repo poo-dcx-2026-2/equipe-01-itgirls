@@ -242,4 +242,15 @@ class AcervoTest {
                 () -> biblioteca.acervo().baixarExemplar("T-001")
         );
     }
+
+    @Test
+    @DisplayName("busca por categoria em branco ou nula lança DadosInvalidosException")
+    void buscarPorCategoriaInvalida() {
+        assertThrows(DadosInvalidosException.class,
+                () -> biblioteca.acervo().buscarPorCategoria(null));
+        assertThrows(DadosInvalidosException.class,
+                () -> biblioteca.acervo().buscarPorCategoria(""));
+        assertThrows(DadosInvalidosException.class,
+                () -> biblioteca.acervo().buscarPorCategoria("   "));
+    }
 }
